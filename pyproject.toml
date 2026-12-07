@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "grok-quickstart"
-version = "0.1.0"
-description = "A tiny, OpenAI-compatible Python client and CLI for the xAI Grok API"
+version = "0.2.0"
+description = "Minimal Python client, interactive REPL, and streaming TTFT benchmark CLI for the xAI Grok API"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
-authors = [{ name = "grok-quickstart contributors" }]
-keywords = ["xai", "grok", "llm", "openai-compatible", "cli"]
+authors = [{ name = "Tim", email = "2096479125@qq.com" }]
+keywords = ["xai", "grok", "responses-api", "llm", "benchmark", "cli"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
