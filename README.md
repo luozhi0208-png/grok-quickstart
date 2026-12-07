@@ -18,7 +18,7 @@
 ## 安装
 
 ```bash
-git clone <本仓库地址>
+git clone https://github.com/luozhi0208-png/grok-quickstart.git
 cd grok-quickstart
 
 python -m venv .venv
@@ -181,7 +181,7 @@ A minimal, builder-friendly toolkit for the **xAI Grok API**: a small Python cli
 ### Install
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/luozhi0208-png/grok-quickstart.git
 cd grok-quickstart
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
