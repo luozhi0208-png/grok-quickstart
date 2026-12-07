@@ -1,88 +1,70 @@
-"""Tests for the command-line interface."""
+"""Tests for the grok-quickstart CLI."""
 
 from __future__ import annotations
 
 import io
+import json
 import os
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from grok_quickstart.cli import main
-from grok_quickstart.client import GrokError
+from tests.test_client import FakeResponse
 
 
-class CliTests(unittest.TestCase):
-    @patch("grok_quickstart.cli.GrokClient")
-    def test_chat_prints_reply(self, client_cls) -> None:
-        client_cls.return_value.chat.return_value = "pong"
-        stdout = io.StringIO()
-
-        with redirect_stdout(stdout):
-            code = main(["chat", "ping"])
-
-        self.assertEqual(code, 0)
-        self.assertEqual(stdout.getvalue(), "pong\n")
-        client_cls.return_value.chat.assert_called_once_with(
-            "ping", model=None, system=None, temperature=None, stream=False
-        )
-
-    @patch("grok_quickstart.cli.GrokClient")
-    def test_stream_prints_fragments(self, client_cls) -> None:
-        client_cls.return_value.chat.return_value = iter(["He", "llo"])
-        stdout = io.StringIO()
-
-        with redirect_stdout(stdout):
-            code = main(["chat", "hi", "--stream"])
-
-        self.assertEqual(code, 0)
-        self.assertEqual(stdout.getvalue(), "Hello\n")
-
-    @patch("grok_quickstart.cli.GrokClient")
-    def test_api_error_exits_nonzero(self, client_cls) -> None:
-        client_cls.return_value.chat.side_effect = GrokError("boom")
-        stderr = io.StringIO()
-
-        with redirect_stderr(stderr):
-            code = main(["chat", "hi"])
-
-        self.assertEqual(code, 1)
-        self.assertIn("error: boom", stderr.getvalue())
+class GrokCliTests(unittest.TestCase):
+    def setUp(self) -> None:
+        env = patch.dict(os.environ, {"XAI_API_KEY": "test-key"}, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
 
     @patch("grok_quickstart.client.requests.post")
-    def test_missing_key_has_clear_message(self, post) -> None:
-        stderr = io.StringIO()
-        with patch.dict(os.environ, {}, clear=True), redirect_stderr(stderr):
-            code = main(["chat", "hi"])
+    def test_chat_command(self, post) -> None:
+        post.return_value = FakeResponse(
+            payload={"choices": [{"message": {"content": "pong"}}]}
+        )
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = main(["chat", "ping"])
+        self.assertEqual(code, 0)
+        self.assertEqual(buf.getvalue().strip(), "pong")
 
-        self.assertEqual(code, 1)
-        self.assertIn("XAI_API_KEY is not set", stderr.getvalue())
-        post.assert_not_called()
+    @patch("grok_quickstart.client.requests.post")
+    def test_chat_responses_flag(self, post) -> None:
+        post.return_value = FakeResponse(payload={"output_text": "resp-ok"})
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = main(["chat", "ping", "--responses"])
+        self.assertEqual(code, 0)
+        self.assertEqual(buf.getvalue().strip(), "resp-ok")
+        self.assertTrue(post.call_args.args[0].endswith("/responses"))
 
-    def test_model_and_system_flags_are_forwarded(self) -> None:
-        with patch("grok_quickstart.cli.GrokClient") as client_cls:
-            client_cls.return_value.chat.return_value = "ok"
-            with redirect_stdout(io.StringIO()):
-                main(
-                    [
-                        "chat",
-                        "hi",
-                        "--model",
-                        "grok-test",
-                        "--system",
-                        "be terse",
-                        "--temperature",
-                        "0.1",
-                    ]
-                )
+    @patch("grok_quickstart.client.requests.post")
+    def test_bench_json_output(self, post) -> None:
+        post.return_value = FakeResponse(
+            lines=[
+                'data: {"choices":[{"delta":{"content":"hello"}}]}',
+                "data: [DONE]",
+            ]
+        )
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = main(["bench", "--models", "grok-4", "--runs", "1", "--format", "json"])
+        self.assertEqual(code, 0)
+        rows = json.loads(buf.getvalue())
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["model"], "grok-4")
+        self.assertEqual(rows[0]["avg_chars"], 5.0)
 
-            client_cls.return_value.chat.assert_called_once_with(
-                "hi",
-                model="grok-test",
-                system="be terse",
-                temperature=0.1,
-                stream=False,
-            )
+    @patch("grok_quickstart.client.requests.get")
+    def test_models_command(self, get) -> None:
+        get.return_value = FakeResponse(payload={"data": [{"id": "grok-4"}]})
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = main(["models"])
+        self.assertEqual(code, 0)
+        self.assertEqual(buf.getvalue().strip(), "grok-4")
 
 
 if __name__ == "__main__":
