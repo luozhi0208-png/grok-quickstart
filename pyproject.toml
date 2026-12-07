@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grok-quickstart"
+version = "0.1.0"
+description = "A tiny, OpenAI-compatible Python client and CLI for the xAI Grok API"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "grok-quickstart contributors" }]
+keywords = ["xai", "grok", "llm", "openai-compatible", "cli"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = ["requests>=2.28"]
+
+[project.scripts]
+grok-quickstart = "grok_quickstart.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["grok_quickstart*"]
